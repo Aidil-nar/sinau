@@ -58,11 +58,17 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/student/materi/saya', [MateriController::class, 'myMateri'])->name('materi.index');
         Route::get('/student/materi/unggah', [MateriController::class, 'create'])->name('materi.create');
         Route::post('/student/materi/unggah', [MateriController::class, 'store'])->name('materi.store');
+        Route::delete('/student/materi/{id}', [MateriController::class, 'destroy'])->name('materi.destroy');
+
+        // PROFIL
+        Route::get('/student/profil', [App\Http\Controllers\ProfilController::class, 'index'])->name('profil');
+        Route::post('/student/profil', [App\Http\Controllers\ProfilController::class, 'update'])->name('profil.update');
 
         // GENERATE SOAL
         Route::get('/student/generate-soal', function () { return view('pages.user.generate'); })->name('generate');
 
         Route::post('/generate-soal', [AIController::class, 'generateSoal'])->name('soal.generate');
+        Route::post('/generate-soal/regenerate', [AIController::class, 'regenerateSoal'])->name('soal.regenerate');
     });
 
     // MATERI

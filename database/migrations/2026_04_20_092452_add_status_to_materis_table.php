@@ -9,9 +9,11 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::table('materis', function (Blueprint $table) {
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending')->after('tahun');
-        });
+        if (!Schema::hasColumn('materis', 'status')) {
+            Schema::table('materis', function (Blueprint $table) {
+                $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending')->after('tahun');
+            });
+        }
     }
 
     public function down(): void

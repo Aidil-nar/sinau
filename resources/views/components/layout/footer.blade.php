@@ -16,10 +16,10 @@
             <div>
                 <h3 class="text-gray-900 font-semibold mb-4">Menu</h3>
                 <ul class="space-y-3">
-                    <li><a href="/" class="text-gray-500 hover:text-indigo-600 transition text-sm">Beranda</a></li>
-                    <li><a href="#" class="text-gray-500 hover:text-indigo-600 transition text-sm">Bank Soal</a></li>
-                    <li><a href="#" class="text-gray-500 hover:text-indigo-600 transition text-sm">Materi</a></li>
-                    <li><a href="#" class="text-gray-500 hover:text-indigo-600 transition text-sm">AI Tools</a></li>
+                    <li><a href="/#beranda" class="text-gray-500 hover:text-indigo-600 transition text-sm">Beranda</a></li>
+                    <li><a href="/#ai-tools" class="text-gray-500 hover:text-indigo-600 transition text-sm">AI Tools</a></li>
+                    <li><a href="/#tentang" class="text-gray-500 hover:text-indigo-600 transition text-sm">Tentang</a></li>
+                    <li><a href="/#kontak" class="text-gray-500 hover:text-indigo-600 transition text-sm">Kontak</a></li>
                 </ul>
             </div>
 
@@ -27,8 +27,8 @@
             <div>
                 <h3 class="text-gray-900 font-semibold mb-4">Tentang</h3>
                 <ul class="space-y-3">
-                    <li><a href="#" class="text-gray-500 hover:text-indigo-600 transition text-sm">Tentang Kami</a></li>
-                    <li><a href="#" class="text-gray-500 hover:text-indigo-600 transition text-sm">Hubungi Kami</a></li>
+                    <li><a href="/#tentang" class="text-gray-500 hover:text-indigo-600 transition text-sm">Tentang Kami</a></li>
+                    <li><a href="/#kontak" class="text-gray-500 hover:text-indigo-600 transition text-sm">Hubungi Kami</a></li>
                     <li><a href="#" class="text-gray-500 hover:text-indigo-600 transition text-sm">Kebijakan Privasi</a></li>
                     <li><a href="#" class="text-gray-500 hover:text-indigo-600 transition text-sm">Syarat & Ketentuan</a></li>
                 </ul>

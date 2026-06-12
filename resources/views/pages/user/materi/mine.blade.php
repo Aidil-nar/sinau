@@ -75,26 +75,21 @@
                             <td>{{ $materi->dosen->username ?? '-' }}</td>
                             <td>{{ $materi->tahun }}</td>
                             <td class="py-4">
-                                <div class="flex justify-center items-center gap-3">
+                                <div class="flex justify-center items-center gap-2">
                                     {{-- Tombol Detail --}}
-                                    <button onclick="openModal('modal-detail-{{ $materi->id }}')" class="p-2 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-all">
+                                    <button onclick="openModal('modal-detail-{{ $materi->id }}')" class="p-2 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-600 hover:text-white transition-all" title="Detail">
                                         👁️
                                     </button>
 
-                                    <!-- {{-- Tombol Laporkan --}}
-                                    <button onclick="openModal('modal-report-{{ $materi->id }}')" class="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-600 hover:text-white transition-all">
-                                        ⚠️
-                                    </button> -->
-
-                                    <!-- {{-- Tombol Rating --}}
-                                    <button onclick="openModal('modal-rate-{{ $materi->id }}')" class="p-2 bg-yellow-100 text-yellow-600 rounded-lg hover:bg-yellow-500 hover:text-white transition-all">
-                                        ⭐
-                                    </button> -->
-
-                                    <!-- {{-- Tombol Unduh --}}
-                                    <a href="{{ asset('storage/' . $materi->file_path) }}" download class="p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-800 hover:text-white transition-all">
+                                    {{-- Tombol Unduh --}}
+                                    <a href="{{ asset('storage/' . $materi->file_path) }}" download class="p-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-800 hover:text-white transition-all" title="Unduh">
                                         ⬇️
-                                    </a> -->
+                                    </a>
+
+                                    {{-- Tombol Hapus --}}
+                                    <button onclick="openModal('modal-delete-{{ $materi->id }}')" class="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-700 hover:text-white transition-all" title="Hapus">
+                                        🗑️
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -145,6 +140,29 @@
                                         <button type="submit" class="flex-1 py-4 bg-[#6155F5] text-white font-bold rounded-2xl shadow-lg">Simpan</button>
                                     </div>
                                 </form>
+                            </div>
+                        </div>
+
+                        {{-- MODAL DELETE KONFIRMASI --}}
+                        <div id="modal-delete-{{ $materi->id }}" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+                            <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl p-8 animate-modal-enter">
+                                <div class="flex items-start gap-5">
+                                    <div class="text-3xl flex-shrink-0 mt-0.5">🗑️</div>
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-black text-gray-800">Hapus materi ini?</h3>
+                                        <p class="text-sm text-gray-400 mt-1 leading-relaxed">
+                                            <strong class="text-gray-600">{{ $materi->judul_materi }}</strong> akan dihapus permanen dan tidak bisa dikembalikan.
+                                        </p>
+                                        <div class="flex gap-3 mt-5">
+                                            <button onclick="closeModal('modal-delete-{{ $materi->id }}')" class="flex-1 py-2.5 bg-gray-100 text-gray-500 font-bold rounded-xl text-sm hover:bg-gray-200 transition-colors">Batal</button>
+                                            <form action="{{ route('materi.destroy', $materi->id) }}" method="POST" class="flex-1">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="w-full py-2.5 bg-red-600 text-white font-bold rounded-xl text-sm hover:bg-red-700 transition-all">Ya, Hapus</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 

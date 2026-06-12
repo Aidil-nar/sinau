@@ -8,13 +8,19 @@ use Illuminate\Support\Facades\Auth;
     class AuthController extends Controller
     {
 
-    public function loginForm()
+    public function loginForm(Request $request)
     {
+        if ($request->has('redirect')) {
+            session(['url.intended' => $request->query('redirect')]);
+        }
         return view('pages.auth.login');
     }
 
-    public function registerForm()
+    public function registerForm(Request $request)
     {
+        if ($request->has('redirect')) {
+            session(['url.intended' => $request->query('redirect')]);
+        }
         return view('pages.auth.register');
     }
 
@@ -34,7 +40,8 @@ use Illuminate\Support\Facades\Auth;
                 return redirect('/dosen');
             }
 
-            return redirect('/student/dashboard');
+            $intended = session()->pull('url.intended', '/student/dashboard');
+            return redirect($intended);
         }
 
         return back()->with('error','Email atau password salah');
@@ -55,7 +62,8 @@ use Illuminate\Support\Facades\Auth;
         ]);
 
         Auth::login($user);
-        return redirect('/student/dashboard');
+        $intended = session()->pull('url.intended', '/student/dashboard');
+        return redirect($intended);
     }
 
     public function logout(Request $request)
@@ -64,7 +72,7 @@ use Illuminate\Support\Facades\Auth;
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/auth/login');
+        return redirect('/');
     }
 
     

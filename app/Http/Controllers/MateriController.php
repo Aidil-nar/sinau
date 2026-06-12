@@ -137,6 +137,19 @@ public function publicMateriUser(Request $request)
             'file_materi'    => ['required', 'file', 'mimes:pdf,docx,txt', 'max:20480'],
         ]);
 
+        // Cek duplikat: judul + matkul + dosen + user yang sama
+        $exists = Materi::where('user_id', Auth::id())
+            ->where('judul_materi', $validated['judul_materi'])
+            ->where('mata_kuliah_id', $validated['mata_kuliah_id'])
+            ->where('dosen_id', $validated['dosen_id'])
+            ->exists();
+
+        if ($exists) {
+            return back()
+                ->withInput()
+                ->withErrors(['judul_materi' => 'Materi dengan judul, mata kuliah, dan dosen yang sama sudah pernah kamu unggah.']);
+        }
+
         $file = $request->file('file_materi');
 
         // Clean file name (Laravel style pakai Str)
@@ -242,5 +255,24 @@ public function publicMateriUser(Request $request)
         );
 
         return back()->with('success', 'Terima kasih atas penilaiannya!');
+    }
+
+    /**
+     *  Hapus materi (hanya pemilik)
+     */
+    public function destroy(int $id)
+    {
+        $materi = Materi::where('id', $id)
+            ->where('user_id', Auth::id())
+            ->firstOrFail();
+
+        // Hapus file dari storage
+        if ($materi->file_path && \Storage::disk('public')->exists($materi->file_path)) {
+            \Storage::disk('public')->delete($materi->file_path);
+        }
+
+        $materi->delete();
+
+        return back()->with('success', 'Materi berhasil dihapus.');
     }
 }

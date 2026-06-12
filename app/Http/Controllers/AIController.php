@@ -3,141 +3,122 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Smalot\PdfParser\Parser;
-use Illuminate\Support\Facades\Http;
+use App\Services\GroqAIService;
+use App\Services\FileExtractionService;
 
 class AIController extends Controller
 {
-//     public function generateSoal(Request $request)
-// {
-//     $request->validate([
-//         'file_materi' => 'required|mimes:pdf|max:10240',
-//         'jenis_soal' => 'required|array'
-//     ]);
+    public function __construct(
+        protected GroqAIService        $groq,
+        protected FileExtractionService $extractor
+    ) {}
 
-//     try {
-//         $parser = new Parser();
-//         $pdf = $parser->parseFile($request->file('file_materi')->path());
-        
-//         // Bersihkan teks dari karakter malformed UTF-8
-//         $rawText = $pdf->getText();
-//         $fullText = preg_replace('/[^\x20-\x7E\t\n\r]/', '', $rawText); 
-
-//         // Pastikan name-nya sama dengan di blade (biasanya perintah_tambahan)
-//         $perintahUser = $request->input('perintah_tambahan', ''); 
-//         $jenis = implode(', ', $request->jenis_soal);
-
-//         // Buat instruksi yang lebih tegas
-//         $instruksi = !empty($perintahUser) 
-//             ? "Jawab pertanyaan user ini: '{$perintahUser}' secara mendalam."
-//             : "Buatkan 3 soal kuis tipe {$jenis}.";
-
-//         $prompt = "Kamu adalah asisten dosen yang pintar. Gunakan MATERI berikut sebagai satu-satunya referensi.\n\n" .
-//                 "TUGAS: {$instruksi}\n\n" .
-//                 "MATERI:\n{$fullText}";
-
-//         $apiKey = env('GEMINI_API_KEY');
-        
-//         $response = Http::withHeaders([
-//             'x-goog-api-key' => $apiKey,
-//             'Content-Type' => 'application/json'
-//         ])
-//         ->timeout(240)
-//         ->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent", [
-//             'contents' => [['parts' => [['text' => $prompt]]]]
-//         ]);
-
-//         $result = $response->json();
-//         $soal = $result['candidates'][0]['content']['parts'][0]['text'] ?? 'AI tidak memberikan jawaban.';
-
-//         return back()->with('hasil_soal', $soal);
-
-//     } catch (\Exception $e) {
-//         return back()->with('error', 'Error: ' . $e->getMessage());
-//     }
-// }
+    // ──────────────────────────────────────────────────────────────
+    // GENERATE SOAL (form submit)
+    // ──────────────────────────────────────────────────────────────
 
     public function generateSoal(Request $request)
     {
         $request->validate([
-            'file_materi' => 'required|mimes:pdf,docx,txt|max:10240',
-            'jenis_soal' => 'required|array'
+            'file_materi'        => 'required|file|mimes:pdf,ppt,pptx,jpg,jpeg,png|max:51200',
+            'jenis_soal'         => 'required|array|min:1',
+            'jenis_soal.*'       => 'string|in:pilihan_ganda,benar_salah,essay',
+            'jumlah_soal'        => 'nullable|integer|min:1|max:20',
+            'tingkat_kesulitan'  => 'nullable|string|in:mudah,sedang,sulit',
+            'perintah_tambahan'  => 'nullable|string|max:500',
+        ], [
+            'file_materi.required' => 'File materi wajib diupload.',
+            'file_materi.mimes'    => 'Format tidak didukung. Gunakan: PDF, PPT, PPTX, JPG, atau PNG.',
+            'file_materi.max'      => 'Ukuran file maksimal 50 MB.',
+            'jenis_soal.required'  => 'Pilih minimal satu jenis soal.',
         ]);
 
         try {
-            // PARSE PDF
-            $parser = new Parser();
-            $pdf = $parser->parseFile($request->file('file_materi')->path());
+            $file      = $request->file('file_materi');
+            $jumlah    = (int) $request->input('jumlah_soal', 5);
+            $kesulitan = $request->input('tingkat_kesulitan', 'sedang');
+            $instruksi = trim($request->input('perintah_tambahan', ''));
+            $jenis     = $request->input('jenis_soal');
 
-            $rawText = $pdf->getText();
+            // Ekstrak konten file
+            $content = $this->extractor->extract($file);
 
-            // CLEAN TEXT
-            $cleanText = mb_convert_encoding($rawText, 'UTF-8', 'UTF-8');
-
-            $cleanText = str_replace([
-                '-', '—', '“', '”', '`', '#', '…'
-            ], [
-                '-', '-', '"', '"', "'", "'", '...'
-            ], $cleanText);
-
-            $cleanText = preg_replace('/[^\x20-\x7E\n\r\t]/u', '', $cleanText);
-
-            // Batasi panjang 
-            $fullText = substr($cleanText, 0, 3000);
-
-            // 3. INPUT USER
-            $perintahUser = $request->input('perintah_tambahan', '');
-            $jenis = implode(', ', $request->jenis_soal);
-
-            $instruksi = !empty($perintahUser)
-                ? "Jawab pertanyaan berikut secara singkat dan jelas: {$perintahUser}"
-                : "Buatkan 3 soal kuis tipe {$jenis} beserta jawabannya secara singkat.";
-
-            // PROMPT 
-            $prompt = "Jawab dengan jelas dan singkat pertanyaan user ini s.\n\n" .
-                        "TUGAS: {$instruksi}\n\n" .
-                        "MATERI:\n{$fullText}";
-
-
-            // API GROQ
-
-            $apiKey = env('GROQ_API_KEY');
-
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $apiKey,
-                'Content-Type' => 'application/json'
-            ])
-            ->timeout(240)
-            ->post('https://api.groq.com/openai/v1/chat/completions', [
-                "model" => "openai/gpt-oss-120b",
-                "messages" => [
-                    [
-                        "role" => "system",
-                        "content" => "Kamu adalah asisten dosen. Jawaban harus singkat, jelas, dan langsung ke inti."
-                    ],
-                    [
-                        "role" => "user",
-                        "content" => $prompt
-                    ]
-                ],
-                "temperature" => 0.7,
-                "max_completion_tokens" => 512
-            ]);
-
-            $result = $response->json();
-
-            // HANDLE RESPONSE
-            if (isset($result['choices'][0]['message']['content'])) {
-                $soal = $result['choices'][0]['message']['content'];
+            // Generate soal
+            if (str_starts_with($content, '[IMAGE_BASE64:')) {
+                preg_match('/\[IMAGE_BASE64:(.+?):(.+)\]/s', $content, $m);
+                $soalList = $this->groq->generateFromImage($m[1], $m[2], $jenis, $jumlah, $kesulitan, $instruksi);
             } else {
-                // Debug kalau error
-                $soal = "ERROR RESPONSE:\n" . json_encode($result, JSON_PRETTY_PRINT);
+                if (empty(trim($content))) {
+                    return back()->with('error', 'File tidak mengandung teks yang dapat dibaca.');
+                }
+                $soalList = $this->groq->generateFromText($content, $jenis, $jumlah, $kesulitan, $instruksi);
             }
 
-            return back()->with('hasil_soal', $soal);
+            // Simpan materi di session untuk regenerate
+            session()->put('material_content', $content);
+            session()->put('last_kesulitan',   $kesulitan);
+
+            return back()->with([
+                'soal_json'  => $soalList,
+                'file_name'  => $file->getClientOriginalName(),
+                'file_type'  => strtolower($file->getClientOriginalExtension()),
+                'file_size'  => round($file->getSize() / 1024, 1) . ' KB',
+                'kesulitan'  => $kesulitan,
+                'jenis_soal' => $jenis,
+            ]);
+
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Generate Soal Error', [
+                'message' => $e->getMessage(),
+                'trace'   => $e->getTraceAsString(),
+            ]);
+            return back()->with('error', 'Terjadi kesalahan: ' . $e->getMessage());
+        }
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // REGENERATE SINGLE SOAL (AJAX)
+    // ──────────────────────────────────────────────────────────────
+
+    public function regenerateSoal(Request $request)
+    {
+        $request->validate([
+            'jenis'           => 'required|string|in:pilihan_ganda,benar_salah,essay',
+            'pertanyaan_lama' => 'nullable|string|max:1000',
+        ]);
+
+        $materialContent = session('material_content');
+        $kesulitan       = session('last_kesulitan', 'sedang');
+
+        if (!$materialContent) {
+            return response()->json([
+                'error' => 'Sesi materi tidak ditemukan. Silakan generate ulang semua soal terlebih dahulu.',
+            ], 422);
+        }
+
+        // Image content tidak bisa di-regenerate per soal (tidak ada teks)
+        if (str_starts_with($materialContent, '[IMAGE_BASE64:')) {
+            return response()->json([
+                'error' => 'Regenerate per soal tidak tersedia untuk file gambar.',
+            ], 422);
+        }
+
+        try {
+            $soal = $this->groq->regenerateSingle(
+                $materialContent,
+                $request->input('jenis'),
+                $kesulitan,
+                $request->input('pertanyaan_lama', '')
+            );
+
+            return response()->json(['soal' => $soal]);
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Error: ' . $e->getMessage());
+            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 }
